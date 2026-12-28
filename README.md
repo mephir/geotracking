@@ -1,0 +1,33 @@
+# GeoTracking
+
+Java Android app for Pixel 10 on GrapheneOS, minimum and target API 36. Build with JDK 21, Android SDK 36 and build tools 35.0.0 using `./gradlew :app:assembleDebug`. The first build needs Gradle and Android tooling downloads. The app uses only platform APIs.
+
+Enable device location, choose a sampling interval and press Start while visible. Grant precise location while in use and notifications. The interval applies to both GPS fixes and raw GNSS for the entire session. The default is 1,000 ms. Fastest available requests 0 ms. Actual rates depend on Android, hardware and reception, and may differ between streams. A partial wake lock keeps the CPU available for callbacks and file writes while recording, increasing battery use. No battery exemption is requested.
+
+Recording has no app-imposed time limit. The timer shows elapsed time. Tap **Stop recording** in the notification or the app to finish. The 30-minute lock-screen check below is a minimum test duration.
+
+Pick a saved UTC session and export to a writable local folder. Originals stay in private storage until app data is cleared or the app is uninstalled. Exports contain sensitive location information.
+
+* `*_gnss.jsonl` contains one receiver clock and array of satellite signals per event. ADR means accumulated delta range.
+* `*_location.jsonl` contains one GPS fix per line. Optional fields are omitted when absent.
+* Match nearest `elapsedRealtimeNanos` values within the same session using 64-bit integers. Both streams use time since boot including sleep. `callbackElapsedRealtimeNanos` measures delivery on the writer thread. If the receiver lacks an elapsed timestamp, `timeSource` is `callback` and alignment is less precise. Receiver `timeNanos` and UTC are separate clocks.
+
+* Both files include `sessionOffsetNanos = callbackElapsedRealtimeNanos - sessionStartElapsedRealtimeNanos`. The service captures one start time per recording. This offset includes callback delivery delay.
+
+## Local emulator
+
+On Linux x86_64 with KVM, use Android command-line tools under `.sdk/cmdline-tools/latest` or set `ANDROID_HOME` to your SDK. Put ADB on PATH. The first launch downloads any missing emulator and selected API 36 image, then creates a Pixel 10 virtual device.
+
+| Step | AOSP (no Play services) | Google Play |
+|---|---|---|
+| Boot if needed, install and launch | `make run PROFILE=aosp` | `make run PROFILE=play` |
+| Boot only (optional) | `make emulator` | `make emulator PROFILE=play` |
+| After pressing Start | `make mock-gps` | `make mock-gps PROFILE=play` |
+
+Plain `make run` uses the sole connected device or starts AOSP if none is connected. With multiple devices, specify a profile. Each emulator has its own data and port (5554 for AOSP, 5556 for Play). Startup logs are in `.sdk/aosp.log` and `.sdk/play.log`. The mock route sends three location fixes two seconds apart. It does not simulate raw satellite measurements or GrapheneOS power management.
+
+## Physical checks
+
+With networking off and no Play Services, start outdoors and check that both counters grow. Switch apps, lock for at least 30 minutes, then remove the activity from recents. Reopen after each step and check the same session, elapsed time and increasing counts. Stop from the notification and repeat with in-app Stop. Export both files. Check each line parses, event times are nondecreasing, nearest timestamps agree within observed sampling intervals and neither stream has gaps during the locked interval. Inspect callback delays and fallback flags.
+
+Android or GrapheneOS may limit execution under power restrictions, revoke permissions, allow notification dismissal or terminate the process. Removing the task does not request service shutdown. Force-stop, reboot and process death end recording without automatic restart. Reopen to export previous complete lines. Export skips an unfinished last line. Sudden power loss can lose unsynced data. GPS reception, raw signal availability and cadence depend on hardware and sky visibility. Offline acquisition can take longer. A running timer alone does not confirm signal reception.

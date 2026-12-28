@@ -1,0 +1,8 @@
+.sdk/
+.gradle/
+.idea/
+**/build/
+local.properties
+*.iml
+*.jsonl
+_zrzuty
