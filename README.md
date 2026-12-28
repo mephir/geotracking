@@ -1,17 +1,32 @@
 # GeoTracking
 
+## Purpose
+
+GeoTracking records real-world geographic data for testing location-based services. It captures Android GPS fixes and raw GNSS satellite measurements during trips so you can replay a route and study stops, positioning errors and gaps in reception.
+
+## Privacy
+
+**Recordings stay on the device running GeoTracking.** The app stores them in private app storage and never sends them to a server, another device or a third party. It works offline and does not request internet access.
+
+Exporting creates copies in a local folder you choose on the same device. GeoTracking does not upload or sync those copies. Exported files can reveal where you were and when. If you share them or use another app to sync the folder, copies can leave the device.
+
+Clearing app data or uninstalling GeoTracking removes the private recordings. Delete exported copies separately.
+
+## Build and record
+
 Java Android app for Pixel 10 on GrapheneOS, minimum and target API 36. Build with JDK 21, Android SDK 36 and build tools 35.0.0 using `./gradlew :app:assembleDebug`. The first build needs Gradle and Android tooling downloads. The app uses only platform APIs.
 
 Enable device location, choose a sampling interval and press Start while visible. Grant precise location while in use and notifications. The interval applies to both GPS fixes and raw GNSS for the entire session. The default is 1,000 ms. Fastest available requests 0 ms. Actual rates depend on Android, hardware and reception, and may differ between streams. A partial wake lock keeps the CPU available for callbacks and file writes while recording, increasing battery use. No battery exemption is requested.
 
 Recording has no app-imposed time limit. The timer shows elapsed time. Tap **Stop recording** in the notification or the app to finish. The 30-minute lock-screen check below is a minimum test duration.
 
-Pick a saved UTC session and export to a writable local folder. Originals stay in private storage until app data is cleared or the app is uninstalled. Exports contain sensitive location information.
+## Recording format and export
+
+Each session uses two JSON Lines (`.jsonl`) files. Each line contains one JSON object. To export both files, select a saved session by its UTC start time, tap **Export both JSONL files** and choose a writable local folder.
 
 * `*_gnss.jsonl` contains one receiver clock and array of satellite signals per event. ADR means accumulated delta range.
 * `*_location.jsonl` contains one GPS fix per line. Optional fields are omitted when absent.
 * Match nearest `elapsedRealtimeNanos` values within the same session using 64-bit integers. Both streams use time since boot including sleep. `callbackElapsedRealtimeNanos` measures delivery on the writer thread. If the receiver lacks an elapsed timestamp, `timeSource` is `callback` and alignment is less precise. Receiver `timeNanos` and UTC are separate clocks.
-
 * Both files include `sessionOffsetNanos = callbackElapsedRealtimeNanos - sessionStartElapsedRealtimeNanos`. The service captures one start time per recording. This offset includes callback delivery delay.
 
 ## Local emulator
