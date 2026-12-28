@@ -20,7 +20,7 @@ public final class MainActivity extends Activity {
     private Button record, export;
     private static final List<Integer> INTERVALS = List.of(1000, 500, 200, 100, 0);
     private Spinner sessions, interval;
-    private String selected;
+    private String selected, exportPrefix;
     private boolean refresh = true, resumeStart;
 
     @Override public void onCreate(Bundle saved) {
@@ -44,7 +44,11 @@ public final class MainActivity extends Activity {
         interval.setAdapter(options);
         sessions = findViewById(R.id.sessions);
         export = findViewById(R.id.export);
-        if (saved != null) selected = saved.getString("selected");
+        EditText comment = findViewById(R.id.comment);
+        if (saved != null) {
+            selected = saved.getString("selected");
+            exportPrefix = saved.getString("exportPrefix", selected);
+        }
         Recorder.channel(getSystemService(NotificationManager.class));
         record.setOnClickListener(v -> {
             if (Recorder.state.active) {
@@ -57,6 +61,7 @@ public final class MainActivity extends Activity {
         });
         export.setOnClickListener(v -> {
             selected = (String) sessions.getSelectedItem();
+            exportPrefix = Session.exportPrefix(selected, comment.getText().toString());
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
                     .putExtra(Intent.EXTRA_LOCAL_ONLY, true), 2);
         });
@@ -150,6 +155,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString("selected", selected);
+        out.putString("exportPrefix", exportPrefix);
     }
 
     @Override protected void onActivityResult(int request, int code, Intent data) {
@@ -157,13 +163,14 @@ public final class MainActivity extends Activity {
         if (request != 2 || code != RESULT_OK || data == null || selected == null) return;
         Uri tree = data.getData();
         File dir = new File(root(), selected);
+        String prefix = exportPrefix;
         result.setText("Exporting…");
         new Thread(() -> {
             try {
                 Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
                 for (String name : Session.FILES) {
                     Uri uri = DocumentsContract.createDocument(getContentResolver(), parent,
-                            "application/octet-stream", dir.getName() + "_" + name);
+                            "application/octet-stream", prefix + "_" + name);
                     if (uri == null) throw new IOException("Cannot create " + name);
                     try (OutputStream out = getContentResolver().openOutputStream(uri)) {
                         if (out == null) throw new IOException("Cannot open " + name);

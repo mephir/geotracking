@@ -94,7 +94,7 @@ public final class Recorder extends Service {
             wake = getSystemService(PowerManager.class).newWakeLock(
                     PowerManager.PARTIAL_WAKE_LOCK, "GeoTracking:recording");
             wake.acquire();
-            session = new Session(new File(getFilesDir(), "sessions"));
+            session = new Session(new File(getFilesDir(), "sessions"), current.intervalMs);
             current.name = session.directory.getName();
             manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, current.intervalMs, 0f,
                     command -> worker.post(command), locations);

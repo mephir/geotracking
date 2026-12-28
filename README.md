@@ -24,10 +24,14 @@ Recording has no app-imposed time limit. The timer shows elapsed time. Tap **Sto
 
 Each session uses two JSON Lines (`.jsonl`) files. Each line contains one JSON object. To export both files, select a saved session by its UTC start time, tap **Export both JSONL files** and choose a writable local folder.
 
+New filenames include the requested sampling interval after the UTC timestamp, for example `2026-12-28_12-30-00Z_500_a1b2c3d4_gnss.jsonl`. The interval is `1000`, `500`, `200`, `100` (milliseconds) or `fastest`. Actual sampling rates may differ.
+
 * `*_gnss.jsonl` contains one receiver clock and array of satellite signals per event. ADR means accumulated delta range.
 * `*_location.jsonl` contains one GPS fix per line. Optional fields are omitted when absent.
 * Match nearest `elapsedRealtimeNanos` values within the same session using 64-bit integers. Both streams use time since boot including sleep. `callbackElapsedRealtimeNanos` measures delivery on the writer thread. If the receiver lacks an elapsed timestamp, `timeSource` is `callback` and alignment is less precise. Receiver `timeNanos` and UTC are separate clocks.
 * Both files include `sessionOffsetNanos = callbackElapsedRealtimeNanos - sessionStartElapsedRealtimeNanos`. The service captures one start time per recording. This offset includes callback delivery delay.
+
+Before exporting, you can enter a filename comment of up to 256 characters. For example, `Łódź / Morning drive!` produces `2026-12-28_12-30-00Z_500_lodz_morning_drive_a1b2c3d4_location.jsonl`. Both files use the same lowercase comment, shortened if needed to fit a 255-byte filename. Leave it blank to keep the original names. Comments only appear in exported filenames.
 
 ## Local emulator
 
